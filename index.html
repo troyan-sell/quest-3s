@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meta Quest 3S 128GB — цены до 28 000 ₽</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 950px; margin: 32px auto; padding: 0 16px; color: #111; }
+    h1 { margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; vertical-align: top; }
+    th { background: #f5f5f5; }
+    .price { font-weight: bold; white-space: nowrap; }
+    .empty { padding: 16px; background: #fff7e6; border: 1px solid #ffd591; border-radius: 6px; }
+    .meta { color: #666; font-size: 0.9em; }
+    .sort-bar { margin: 16px 0; }
+    select { padding: 6px 10px; font-size: 1em; }
+  </style>
+</head>
+<body>
+  <h1>Meta Quest 3S 128GB</h1>
+  <p><strong>ОЗУ:</strong> 8 ГБ &nbsp;|&nbsp; <strong>ПЗУ:</strong> 128 ГБ</p>
+  <p class="meta" id="updated">Загрузка…</p>
+
+  <div class="sort-bar" id="sortBar" style="display:none">
+    <label for="sortSelect">Сортировка: </label>
+    <select id="sortSelect">
+      <option value="asc">Сначала дешёвые</option>
+      <option value="desc">Сначала дорогие</option>
+    </select>
+  </div>
+
+  <div id="empty" class="empty" style="display:none">
+    Сейчас на Wildberries нет предложений Meta Quest 3S 128GB дешевле 28 000 ₽.
+  </div>
+
+  <table id="offers" style="display:none">
+    <thead>
+      <tr>
+        <th>Маркетплейс</th>
+        <th>Артикул</th>
+        <th>Название</th>
+        <th>Цена</th>
+        <th>Ссылка</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAukXMI2hnstprg9MubKr6M-MZ994hoFQM",
+      authDomain: "quest-3s.firebaseapp.com",
+      databaseURL: "https://quest-3s-default-rtdb.firebaseio.com",
+      projectId: "quest-3s",
+      storageBucket: "quest-3s.firebasestorage.app",
+      messagingSenderId: "1041532408630",
+      appId: "1:1041532408630:web:d6ccc7e096ca10f7e55997"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let allOffers = [];
+
+    function render(offers) {
+      const table = document.getElementById("offers");
+      const empty = document.getElementById("empty");
+      const sortBar = document.getElementById("sortBar");
+      const tbody = table.querySelector("tbody");
+
+      if (offers.length === 0) {
+        table.style.display = "none";
+        empty.style.display = "block";
+        sortBar.style.display = "none";
+        return;
+      }
+
+      empty.style.display = "none";
+      table.style.display = "table";
+      sortBar.style.display = "block";
+
+      tbody.innerHTML = offers.map(o => `
+        <tr>
+          <td>Wildberries</td>
+          <td>${o.nm}</td>
+          <td>${o.name}</td>
+          <td class="price">${Number(o.price).toLocaleString("ru-RU")} ₽</td>
+          <td><a href="${o.url}" target="_blank" rel="noopener">Открыть</a></td>
+        </tr>
+      `).join("");
+    }
+
+    function applySort() {
+      const mode = document.getElementById("sortSelect").value;
+      const sorted = [...allOffers].sort((a, b) =>
+        mode === "asc" ? a.price - b.price : b.price - a.price
+      );
+      render(sorted);
+    }
+
+    async function load() {
+      const snap = await getDoc(doc(db, "products", "quest_3s_128gb"));
+      if (!snap.exists()) {
+        document.getElementById("updated").textContent = "Данных пока нет. Запустите GitHub Actions.";
+        return;
+      }
+      const d = snap.data();
+      allOffers = d.offers || [];
+      applySort();
+
+      const ts = d.updated_at?.toDate?.();
+      document.getElementById("updated").textContent =
+        ts ? `Обновлено: ${ts.toLocaleString("ru-RU")}` : "Дата не указана";
+    }
+
+    document.getElementById("sortSelect").addEventListener("change", applySort);
+    load().catch(e => {
+      document.getElementById("updated").textContent = "Ошибка загрузки: " + e.message;
+    });
+  </script>
+</body>
+</html>
